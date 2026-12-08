@@ -1,1 +1,351 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小学2年生 漢字練習</title>
+
+<style>
+body{
+    font-family:sans-serif;
+    margin:0;
+    background:#f5f7fb;
+    color:#222;
+}
+
+.container{
+    max-width:900px;
+    margin:auto;
+    padding:20px;
+}
+
+.card{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    margin-bottom:16px;
+    box-shadow:0 2px 6px rgba(0,0,0,.1);
+}
+
+button{
+    padding:10px 16px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    background:#1976d2;
+    color:white;
+    margin:4px;
+}
+
+button:hover{
+    opacity:.9;
+}
+
+.answer{
+    display:none;
+    margin-top:10px;
+    color:#d32f2f;
+    font-weight:bold;
+}
+
+input[type=text]{
+    width:100%;
+    padding:10px;
+    font-size:18px;
+    margin-top:10px;
+}
+
+.score{
+    font-size:20px;
+    font-weight:bold;
+}
+
+.history{
+    font-size:14px;
+}
+
+textarea{
+    width:100%;
+    height:120px;
+}
+
+@media print {
+
+    .no-print{
+        display:none;
+    }
+
+    body{
+        background:white;
+    }
+
+    .card{
+        box-shadow:none;
+        border:1px solid #ccc;
+    }
+}
+
+@page{
+    size:A4 portrait;
+    margin:10mm;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>小学2年生 漢字練習</h1>
+
+<div class="card no-print">
+
+<label>
+問題数：
+<select id="questionCount">
+<option value="10">10問</option>
+<option value="20">20問</option>
+</select>
+</label>
+
+<button onclick="generateQuiz()">問題作成</button>
+<button onclick="window.print()">印刷</button>
+
+</div>
+
+<div class="card no-print">
+
+<h3>漢字追加</h3>
+
+<p>形式：漢字,よみ</p>
+
+<textarea id="customKanji">
+</textarea>
+
+</div>
+
+<div id="quizArea"></div>
+
+<div class="card">
+<h3>学習履歴</h3>
+<div id="history" class="history"></div>
+</div>
+
+<div class="card">
+<h3>苦手漢字</h3>
+<div id="weakList"></div>
+</div>
+
+</div>
+
+<script>
+
+const grade2Kanji = [
+
+{kanji:"春",reading:"はる"},
+{kanji:"夏",reading:"なつ"},
+{kanji:"秋",reading:"あき"},
+{kanji:"冬",reading:"ふゆ"},
+{kanji:"海",reading:"うみ"},
+{kanji:"雲",reading:"くも"},
+{kanji:"雪",reading:"ゆき"},
+{kanji:"風",reading:"かぜ"},
+{kanji:"岩",reading:"いわ"},
+{kanji:"池",reading:"いけ"},
+{kanji:"店",reading:"みせ"},
+{kanji:"船",reading:"ふね"},
+{kanji:"紙",reading:"かみ"},
+{kanji:"線",reading:"せん"},
+{kanji:"星",reading:"ほし"},
+{kanji:"買",reading:"か"},
+{kanji:"売",reading:"う"},
+{kanji:"計",reading:"けい"},
+{kanji:"曜",reading:"よう"},
+{kanji:"週",reading:"しゅう"}
+
+];
+
+const quizArea = document.getElementById("quizArea");
+
+function shuffle(array){
+
+for(let i=array.length-1;i>0;i--){
+const j=Math.floor(Math.random()*(i+1));
+[array[i],array[j]]=[array[j],array[i]];
+}
+
+return array;
+}
+
+function generateQuiz(){
+
+let list=[...grade2Kanji];
+
+const custom=document.getElementById("customKanji").value.trim();
+
+if(custom){
+
+custom.split("\n").forEach(row=>{
+
+const parts=row.split(",");
+
+if(parts.length===2){
+
+list.push({
+kanji:parts[0].trim(),
+reading:parts[1].trim()
+});
+
+}
+});
+
+}
+
+const count=parseInt(document.getElementById("questionCount").value);
+
+shuffle(list);
+
+const selected=list.slice(0,count);
+
+const writeCount=Math.floor(count/2);
+
+const writeQuestions=selected.slice(0,writeCount);
+
+const readQuestions=selected.slice(writeCount);
+
+quizArea.innerHTML="";
+
+let number=1;
+
+writeQuestions.forEach(item=>{
+
+quizArea.innerHTML += `
+<div class="card">
+
+<h3>書き取り ${number}</h3>
+
+<p>【${item.reading}】 を漢字で書きましょう。</p>
+
+<input type="text" id="answer${number}">
+
+<button onclick="showAnswer('a${number}')">答えを見る</button>
+
+<div id="a${number}" class="answer">
+正解：${item.kanji}
+</div>
+
+</div>
+`;
+
+number++;
+});
+
+readQuestions.forEach(item=>{
+
+quizArea.innerHTML += `
+<div class="card">
+
+<h3>読み取り ${number}</h3>
+
+<p>「${item.kanji}」の読みを書きましょう。</p>
+
+<input type="text" id="answer${number}">
+
+<button onclick="showAnswer('a${number}')">答えを見る</button>
+
+<div id="a${number}" class="answer">
+正解：${item.reading}
+</div>
+
+</div>
+`;
+
+number++;
+});
+
+quizArea.innerHTML += `
+<div class="card no-print">
+
+<button onclick="savePractice(${count})">
+学習終了・記録保存
+</button>
+
+</div>
+`;
+
+}
+
+function showAnswer(id){
+
+document.getElementById(id).style.display="block";
+
+}
+
+function savePractice(count){
+
+const history=
+JSON.parse(localStorage.getItem("history") || "[]");
+
+history.push({
+date:new Date().toLocaleString(),
+questions:count
+});
+
+localStorage.setItem(
+"history",
+JSON.stringify(history)
+);
+
+displayHistory();
+
+alert("保存しました");
+}
+
+function displayHistory(){
+
+const history=
+JSON.parse(localStorage.getItem("history") || "[]");
+
+let html="";
+
+history.slice().reverse().forEach(item=>{
+
+html += `
+<div>
+${item.date} - ${item.questions}問
+</div>
+`;
+
+});
+
+document.getElementById("history").innerHTML=
+html || "履歴なし";
+}
+
+function saveWeakKanji(){
+
+localStorage.setItem(
+"weakKanji",
+JSON.stringify(["春","雪"])
+);
+
+}
+
+function displayWeakKanji(){
+
+const weak=
+JSON.parse(localStorage.getItem("weakKanji") || "[]");
+
+document.getElementById("weakList").innerHTML=
+weak.length ? weak.join(" ・ ") : "なし";
+
+}
+
+displayHistory();
+displayWeakKanji();
+
+</script>
+
+</body>
+</html>
 
